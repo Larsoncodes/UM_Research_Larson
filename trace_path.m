@@ -1,4 +1,3 @@
-Helper Function, trace Skeleton Paths (trace_path.m)
 function path = trace_path(skel, start_idx, goal_idx)
 %TRACE_PATH Naive path tracer between two skeleton voxels
 % Inputs:

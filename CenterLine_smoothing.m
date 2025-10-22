@@ -1,4 +1,3 @@
-
 function [x_smooth, y_smooth, z_smooth, spline_struct] = CenterLine_smoothing(x_center, y_center, z_center, num_points)
 %CENTERLINE_SMOOTHING Fit a smooth 3D cubic spline to the centerline points
 % Inputs:

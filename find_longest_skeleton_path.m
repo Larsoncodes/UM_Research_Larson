@@ -1,4 +1,3 @@
-Isolate Longest Skeleton Path for Centerline (find_longest_skeleton_path.m)
 function longest_path_mask = find_longest_skeleton_path(skel)
 %FIND_LONGEST_SKELETON_PATH Returns the longest endpoint-to-endpoint path from a 3D skeleton
 % Inputs:

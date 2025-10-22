@@ -1,4 +1,3 @@
-Compute CSA (compute_CSA_from_centerline.m)
 function [CSA_slices, CSA_stats] = compute_CSA_from_centerline(vertices, faces, x_smooth, y_smooth, z_smooth, varargin)
 %COMPUTE_CSA_FROM_CENTERLINE Slice STL mesh at fixed 1mm intervals along smoothed centerline
 % Inputs:

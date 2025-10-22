@@ -1,20 +1,18 @@
-function [x_center, y_center, z_center, centerline_voxels] = extract_centerline_graph_fixed(centerline_vol, vertices, res, xlin, ylin, zlin)
-%EXTRACT_CENTERLINE_GRAPH_FIXED Extracts centerline using actual coordinate arrays
-% This version uses the actual coordinate arrays from voxelization instead of
-% recreating them, which fixes coordinate system mismatches
+function [x_center, y_center, z_center, centerline_voxels] = extract_centerline_graph(centerline_vol, vertices, res)
+%EXTRACT_CENTERLINE_GRAPH Extracts the longest pruned centerline from a 3D skeleton volume
+% Includes optional post-processing to reduce zig-zagging artifacts
 % Inputs:
 % - centerline_vol: binary 3D volume (after Skeleton3D)
-% - vertices: Nx3 STL mesh points (used for reference)
+% - vertices: Nx3 STL mesh points (used to convert to world coordinates)
 % - res: voxel resolution used when creating the skeleton
-% - xlin, ylin, zlin: actual coordinate arrays from voxelization
 %
 % Outputs:
 % - x_center, y_center, z_center: centerline coordinates in world space
 % - centerline_voxels: [Nx3] voxel coordinate list of the path
  %% USER-TUNABLE PARAMETERS
- z_round_precision = 4; % Precision to round Z-values (e.g., 3 = 0.001)
+ z_round_precision = 6; % Precision to round Z-values (e.g., 3 = 0.001)
  aggregation_method = 'mean'; % Options: 'mean', 'median', 'first', 'center'
- max_angle_deg = 15; % Maximum angle (in degrees) between segments before pruning
+ max_angle_deg = 8; % Maximum angle (in degrees) between segments before pruning
  %% Step 1: Use raw skeleton volume directly
  pruned_skel = centerline_vol;
  %% Step 2: Find endpoints of the skeleton
@@ -55,37 +53,13 @@ function [x_center, y_center, z_center, centerline_voxels] = extract_centerline_
  inds = find(best_path);
  [y, x, z] = ind2sub(size(best_path), inds);
  centerline_voxels = [x, y, z];
- %% Step 5: Convert to world coordinates using ACTUAL coordinate arrays
- % Fix coordinate system - ind2sub returns [row, col, depth] = [y, x, z] for meshgrid
- % But we stored centerline_voxels as [x, y, z], so we need to swap the interpretation
- 
- % Calculate actual voxel spacings from the coordinate arrays
- x_spacing = xlin(2) - xlin(1);
- y_spacing = ylin(2) - ylin(1);
- z_spacing = zlin(2) - zlin(1);
- 
- % Convert voxel indices to world coordinates
- % NOTE: Due to meshgrid convention, ind2sub returns [y, x, z] but we stored as [x, y, z]
- % So centerline_voxels(:,1) are actually Y-indices and centerline_voxels(:,2) are X-indices
- x_center = xlin(1) + (centerline_voxels(:,2) - 1) * x_spacing; % Use column 2 for X
- y_center = ylin(1) + (centerline_voxels(:,1) - 1) * y_spacing; % Use column 1 for Y
- z_center = zlin(1) + (centerline_voxels(:,3) - 1) * z_spacing; % Use column 3 for Z
-% %=== DEBUG COORDINATE CONVERSION ===
-% fprintf('=== COORDINATE CONVERSION DEBUG ===\n');
-% fprintf('xlin range: [%.3f, %.3f], length: %d\n', xlin(1), xlin(end), length(xlin));
-% fprintf('ylin range: [%.3f, %.3f], length: %d\n', ylin(1), ylin(end), length(ylin));
-% fprintf('zlin range: [%.3f, %.3f], length: %d\n', zlin(1), zlin(end), length(zlin));
-% fprintf('centerline_voxels range: X[%d, %d], Y[%d, %d], Z[%d, %d]\n', ...
-% min(centerline_voxels(:,1)), max(centerline_voxels(:,1)), ...
-% min(centerline_voxels(:,2)), max(centerline_voxels(:,2)), ...
-% min(centerline_voxels(:,3)), max(centerline_voxels(:,3)));
-% fprintf('Spacings: X=%.3f, Y=%.3f, Z=%.3f\n', x_spacing, y_spacing, z_spacing);
-% fprintf('First few world coordinates:\n');
-%for i = 1:min(3, length(x_center))
- % fprintf(' Voxel[%d,%d,%d] -> World[%.3f,%.3f,%.3f]\n', ...
- % centerline_voxels(i,1), centerline_voxels(i,2), centerline_voxels(i,3), ...
-% x_center(i), y_center(i), z_center(i));
-%
+ %% Step 5: Convert to world coordinates
+ x_spacing = (max(vertices(:,1)) - min(vertices(:,1))) / (res - 1);
+ y_spacing = (max(vertices(:,2)) - min(vertices(:,2))) / (res - 1);
+ z_spacing = (max(vertices(:,3)) - min(vertices(:,3))) / (res - 1);
+ x_center = min(vertices(:,1)) + (centerline_voxels(:,1) - 1) * x_spacing;
+ y_center = min(vertices(:,2)) + (centerline_voxels(:,2) - 1) * y_spacing;
+ z_center = min(vertices(:,3)) + (centerline_voxels(:,3) - 1) * z_spacing;
  %% Step 6: Denoise zig-zagging in the centerline
  coords = [x_center(:), y_center(:), z_center(:)];
  % Round Z to reduce float noise and sort
@@ -137,4 +111,4 @@ function [x_center, y_center, z_center, centerline_voxels] = extract_centerline_
  x_center = filtered(:,1);
  y_center = filtered(:,2);
  z_center = filtered(:,3);
-end
+End

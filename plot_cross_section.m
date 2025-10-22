@@ -1,4 +1,3 @@
-Visualization helper code (plot_cross_section.m)
 function plot_cross_section(vertices, faces, x_smooth, y_smooth, z_smooth, CSA_stats, show_option)
  % Uses saved slice info to plot the correct cross-section
  % Get slice index to use
